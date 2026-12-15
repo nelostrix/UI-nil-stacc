@@ -1,0 +1,45 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
+<title>NELO Studio · Arm comparison</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#171819;background:#fff;font:15px/1.5 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:880px;margin:auto;padding:42px 5%}header,footer,.summary{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header{border-bottom:2px solid;padding-bottom:15px;font-weight:650}small,header span{font:600 11px/1.5 ui-monospace,monospace;letter-spacing:1px;text-transform:uppercase}
+h1{font-size:clamp(28px,4vw,43px);line-height:1.12;letter-spacing:-.045em;max-width:640px;margin:12px 0 25px}
+h2{font-size:19px;margin:30px 0 8px;letter-spacing:-.025em}p{margin:6px 0;color:#57595d}
+.summary{background:#f5f6f7;padding:20px;border-radius:14px;border:1px solid #e1e2e3}
+strong{display:block;font-size:34px;letter-spacing:-.04em;line-height:1.3}
+table{width:100%;border-collapse:collapse;text-align:left;font-size:14px}th,td{padding:12px 6px;border-bottom:1px solid #ddd;vertical-align:top}
+thead{color:#65676a;font-size:12px}tr,.summary{break-inside:avoid}h2{break-after:avoid}
+.track{height:4px;background:#e7e8ea;border-radius:2px;margin-top:5px}.track i{display:block;height:100%;background:#191a1b;border-radius:2px}
+footer{border-top:1px solid #aaa;margin-top:26px;padding-top:12px;font-size:12px;color:#545557}
+code{overflow-wrap:anywhere;font:11px/1.6 ui-monospace,monospace}details{margin-top:10px}summary{cursor:pointer}
+@media(max-width:520px){main{padding:22px 4%}table{font-size:12px}td,th{padding:10px 2px;overflow-wrap:anywhere}.summary{padding:12px}strong{font-size:26px}small{font-size:10px}}
+@media print{main{padding:0}body{font-size:12px}h1{font-size:29px}h2{margin-top:18px}*{print-color-adjust:exact}}
+</style></head><body><main>
+<header>NELO Studio <span>Arm evaluation &nbsp; / &nbsp; Simulation only</span></header>
+<p style="margin-top:25px"><small>arm_6dof &nbsp; / &nbsp; 100 world-space targets</small></p>
+<h1>Bias-corrected PD met the simulation threshold.</h1>
+<section class="summary">
+<div><small>Held-out pass rate</small><strong>100%</strong></div>
+<div><small>Required</small><strong>90%</strong></div>
+<div><small>Missed</small><strong>0 / 80</strong></div>
+<div><small>No solution</small><strong>0</strong></div></section>
+<h2>Controller comparison</h2>
+<table><thead><tr><th>Controller</th><th>Selection</th><th>Held out</th><th>Median final error</th></tr></thead>
+<tbody><tr><th scope="row">Standard PD</th>
+      <td>0 / 20</td><td>0 / 80
+      <div class="track"><i style="width:0%"></i></div></td><td>42.46 mm</td></tr><tr><th scope="row">Bias-corrected PD · selected</th>
+      <td>20 / 20</td><td>80 / 80
+      <div class="track"><i style="width:100%"></i></div></td><td>0.46 mm</td></tr></tbody></table>
+<p>We fixed the controller choice before testing the remaining targets. Standard PD wins ties. Unsolved targets count as misses. Median errors cover the 80 held-out targets with measured motion.</p>
+
+<h2>How to read this result</h2>
+<p>Both controllers start from rest. The arm flange must remain within 5 mm of the target for the final 100 ms of a two-second simulation, with no recorded joint limit, speed or penetration violation.</p>
+<p>This evaluates position only. Orientation, grasping, hardware accuracy and engineering time savings require separate tests.</p>
+<footer><span>MuJoCo 4.1.0 · STACC 0.3.0 · NIL 0.2.1</span>
+<code>Model 27677f8a45ae · Plan 3297cd403bb3</code></footer>
+<details><summary>Reproduction identifiers</summary>
+<code>Model &nbsp;27677f8a45ae6709032208a21b98e062e922e74794bcd6f3ca52f7d3eabfb005<br>RSS &nbsp;&nbsp;&nbsp;b71d0ee820db1be291e42ecf923805f620092c64cf8e7734e9a9e48353a542c1<br>Plan &nbsp;&nbsp;3297cd403bb300958e766d6ca7e059cac13274c2375981b93da50c2f941515a2<br>MuJoCo 96107ebce871b03af1998e40bc7c128f447bd4359f777bbbb6423185fe36fc6d</code></details>
+</main></body></html>

@@ -2,76 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import {
-    ArrowRight,
-    Boxes,
-    Check,
-    Code2,
-    Cpu,
-    Download,
-    FileCode2,
-    Layers,
-    Lock,
-    Palette,
-    Play,
-    Ruler,
-    Timer,
-    Wrench,
-} from "lucide-react";
+import { ArrowDown, ArrowDownToLine, ArrowUpRight, Boxes, FileCode2, Play, Wrench } from "lucide-react";
 import Nav from "@/components/Nav";
-
-// ─── A small RSS highlighter: comments, strings, numbers with units, keywords, properties ───
-function highlightRss(source: string) {
-    const token = /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|(--[A-Za-z0-9_-]+)|(\b\d+(?:\.\d+)?(?:mm|cm|m\/s|m|kg|g|deg\/s|deg|rad\/s|rad|rpm|Nm|N|hz|khz)?\b)|(\b(?:robot|component|use|var)\b)|([A-Za-z_][\w-]*)(?=\s*:)|([#.][A-Za-z_][\w-]*)/g;
-    const out: React.ReactNode[] = [];
-    let last = 0;
-    let m: RegExpExecArray | null;
-    let key = 0;
-    while ((m = token.exec(source))) {
-        if (m.index > last) out.push(source.slice(last, m.index));
-        const [text, comment, str, customProp, num, keyword, prop, selector] = m;
-        const color = comment
-            ? "text-[var(--color-smoke)] italic"
-            : str
-              ? "text-[var(--color-volt)]"
-              : customProp
-                ? "text-[var(--color-plasma)]"
-                : num
-                  ? "text-[var(--color-electric)]"
-                  : keyword
-                    ? "text-[var(--color-ember)] font-semibold"
-                    : prop
-                      ? "text-[var(--color-pearl)]"
-                      : selector
-                        ? "text-[var(--color-flame)]"
-                        : "";
-        out.push(
-            <span key={key++} className={color}>
-                {text}
-            </span>,
-        );
-        last = m.index + text.length;
-    }
-    if (last < source.length) out.push(source.slice(last));
-    return out;
-}
-
-function CodeWindow({ title, code, className = "" }: { title: string; code: string; className?: string }) {
-    return (
-        <div className={`bg-[var(--color-ink)] border border-white/10 overflow-hidden ${className}`}>
-            <div className="flex items-center gap-2 px-4 py-2.5 border-b border-white/10 bg-[var(--color-ash)]">
-                <div className="w-2.5 h-2.5 rounded-full bg-[var(--color-ember)]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[var(--color-volt)]" />
-                <div className="w-2.5 h-2.5 rounded-full bg-[var(--color-electric)]" />
-                <span className="text-[10px] text-[var(--color-smoke)] ml-2 tracking-wider font-mono">{title}</span>
-            </div>
-            <pre className="p-5 font-mono text-[12.5px] leading-relaxed overflow-x-auto text-[var(--color-mist)]">
-                <code>{highlightRss(code)}</code>
-            </pre>
-        </div>
-    );
-}
+import Footer from "@/components/Footer";
+import CodeWindow from "@/components/CodeWindow";
+import release from "@/data/releases.json";
 
 const WAREHOUSE_BOT = `robot warehouse_bot {
     chassis {
@@ -212,11 +147,11 @@ fn main() {
 
 const OUTPUTS = [
     { name: "Live simulation", detail: "MuJoCo physics in NELO Studio, reloaded as you type", pro: false, icon: Play },
-    { name: "URDF", detail: "The ROS standard; colors carried as flat color", pro: false, icon: FileCode2 },
-    { name: "SDF / Gazebo", detail: "With real PBR materials (metal, roughness)", pro: false, icon: FileCode2 },
-    { name: "MJCF", detail: "MuJoCo's native format, with real material assets", pro: false, icon: FileCode2 },
+    { name: "URDF", detail: "ROS model with flat colors", pro: false, icon: FileCode2 },
+    { name: "SDF / Gazebo", detail: "Physically based materials with metal and roughness values", pro: false, icon: FileCode2 },
+    { name: "MJCF", detail: "MuJoCo’s native format with material assets", pro: false, icon: FileCode2 },
     { name: "ROS 2 package", detail: "package.xml, CMakeLists, URDF, controllers.yaml, launch file", pro: true, icon: Boxes },
-    { name: "Bill of materials", detail: "bom.csv + bom.md: every part, motor and sensor you named", pro: true, icon: Wrench },
+    { name: "Bill of materials", detail: "Parts, motors and sensors in CSV and Markdown", pro: true, icon: Wrench },
 ];
 
 const SELECTORS = [
@@ -242,404 +177,111 @@ const SHM = [
 ];
 
 const LIMITS = [
-    "Multi-joint limbs are straight serial chains — no closed loops or parallel linkages yet.",
-    "Geometry is boxes, cylinders, spheres and meshes — no fillets, holes or CSG (that needs a CAD kernel).",
-    "Sensor model names (rplidar-a2, realsense-d455) are kept as metadata; only the kind (lidar, camera, imu) picks a driver.",
-    "The bill of materials lists exactly what you wrote — it's a shopping list, not a priced quote.",
+    "Limbs use serial chains. Closed loops and parallel linkages are unsupported.",
+    "Geometry supports boxes, cylinders, spheres and meshes. Model fillets and holes in CAD.",
+    "Sensor type determines the driver. Model names like rplidar-a2 are metadata.",
+    "The bill of materials lists the named parts and excludes pricing.",
 ];
 
-const clip = "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)";
-const cardClip = "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))";
+const languages = { python: "Python", cpp: "C++", rust: "Rust" };
+
+function Examples({ embedded }: { embedded?: boolean }) {
+    const [lang, setLang] = useState<keyof typeof languages>("python");
+    const example = (embedded ? EMBEDDED : IMPORTS)[lang];
+    return <div>
+        <div className="switch" role="group" aria-label={embedded ? "Embedded example" : "Import example"}>
+            {(Object.keys(languages) as Array<keyof typeof languages>).map(id =>
+                <button key={id} aria-pressed={id === lang} onClick={() => setLang(id)}>{languages[id]}</button>)}
+        </div>
+        <CodeWindow title={example.file} code={example.code}/>
+        {!embedded && <p className="compact">{IMPORTS[lang].note}</p>}
+    </div>;
+}
 
 export default function RssPage() {
-    const [lang, setLang] = useState<keyof typeof EMBEDDED>("python");
-    const [importLang, setImportLang] = useState<keyof typeof IMPORTS>("python");
-
-    return (
-        <div className="relative min-h-screen bg-[var(--color-void)] text-[var(--color-ivory)] overflow-hidden font-sans">
-            <Nav />
-
-            <div className="absolute top-[8%] right-[5%] w-[550px] h-[550px] bg-[var(--color-volt)]/[0.035] rounded-full blur-[170px] pointer-events-none" />
-            <div className="absolute top-[40%] left-[3%] w-[600px] h-[600px] bg-[var(--color-ember)]/[0.035] rounded-full blur-[190px] pointer-events-none" />
-
-            {/* ═══ HERO ═══ */}
-            <section className="pt-36 pb-16 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <Link href="/products" className="text-[10px] font-mono text-[var(--color-mist)] hover:text-white">
-                            PRODUCTS /
-                        </Link>
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-volt)] border border-[var(--color-volt)]/30 bg-[var(--color-volt)]/5 px-3.5 py-1.5 uppercase font-mono">
-                            THE LANGUAGE NELO IS BUILT ON
-                        </span>
-                    </div>
-
-                    <div className="grid lg:grid-cols-2 gap-10 lg:gap-14 items-center mt-6">
-                        <div>
-                            <h1 className="font-[var(--font-display)] text-7xl sm:text-8xl md:text-9xl tracking-wider leading-[0.85]">
-                                <span className="flex items-center gap-4 sm:gap-6">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        src="/rss-logo.svg"
-                                        alt="RSS logo"
-                                        width={112}
-                                        height={112}
-                                        className="w-16 h-16 sm:w-20 sm:h-20 md:w-28 md:h-28 shrink-0"
-                                        style={{ filter: "drop-shadow(0 0 28px rgba(255, 116, 23, 0.45))" }}
-                                    />
-                                    <span className="text-[var(--color-ember)] text-glow">RSS</span>
-                                </span>
-                                <span className="block text-4xl sm:text-5xl md:text-6xl mt-3 text-white">ROBOT STYLE SHEETS</span>
-                            </h1>
-                            <p className="text-[var(--color-mist)] text-base sm:text-lg mt-6 max-w-xl leading-relaxed">
-                                Describe a robot the way you style a web page. A few readable blocks — body, limbs, sensors, look — compile into a real robot you can{" "}
-                                <strong className="text-white">simulate live</strong>, export to{" "}
-                                <strong className="text-white">URDF, SDF and MJCF</strong>, and turn into a{" "}
-                                <strong className="text-white">ROS 2 package</strong>.
-                            </p>
-                            <div className="flex flex-wrap gap-4 mt-8">
-                                <Link
-                                    href="/downloads"
-                                    className="bg-[var(--color-ember)] hover:brightness-110 text-[var(--color-void)] px-7 py-3.5 font-bold text-xs tracking-wider flex items-center gap-2 transition-all"
-                                    style={{ clipPath: clip }}
-                                >
-                                    <Download className="w-4 h-4" />
-                                    <span>WRITE RSS IN NELO STUDIO</span>
-                                </Link>
-                                <a
-                                    href="#outputs"
-                                    className="bg-[var(--color-ash)] hover:bg-white/10 text-white border border-white/10 px-7 py-3.5 font-bold text-xs tracking-wider flex items-center gap-2 transition-all"
-                                    style={{ clipPath: clip }}
-                                >
-                                    <span>WHAT ONE FILE GIVES YOU</span>
-                                    <ArrowRight className="w-4 h-4" />
-                                </a>
-                            </div>
-                        </div>
-
-                        <CodeWindow title="warehouse_bot.rss" code={WAREHOUSE_BOT} />
+    return <>
+        <Nav />
+        <main className="site shell guide">
+            <header className="intro split">
+                <div>
+                    <div className="eyebrow">RSS · Language guide</div>
+                    <h1>Robot Style<br/>Sheets<span>.</span></h1>
+                    <p>Define the body, limbs and sensors in a single text file. Studio turns that description into a robot you can simulate, edit and export.</p>
+                    <div className="actions">
+                        <Link className="pill" href="/downloads">Get Studio <ArrowDownToLine/></Link>
+                        <a className="text-link" href="#outputs">See outputs <ArrowDown/></a>
                     </div>
                 </div>
+                <CodeWindow title="warehouse_bot.rss" code={WAREHOUSE_BOT}/>
+            </header>
+            <nav className="guide-index divided" aria-label="In this guide">
+                {["Outputs","Materials","Joints","Embed","Import","Control","Limits"].map(label =>
+                    <a className="text-link" key={label} href={`#${label.toLowerCase()}`}>{label}</a>)}
+            </nav>
+            <section id="outputs" className="section split divided">
+                <div>
+                    <div className="eyebrow">Outputs</div>
+                    <h2>One model,<br/>six outputs.</h2>
+                    <p>Change a part once and regenerate each format from your RSS file. Write lengths, masses and angles in familiar units. The compiler converts them to SI.</p>
+                    <p className="compact">ROS 2 packages and bill of materials exports include a {release.pricing.studio.trialDays}-day trial.</p>
+                    <Link className="text-link more" href="/pricing">See pricing <ArrowUpRight /></Link>
+                </div>
+                <ul className="steps">{OUTPUTS.map(({name,detail,pro,icon: Icon}) =>
+                    <li key={name}><Icon size={19}/><div><h3>{name} {pro && <small>Trial</small>}</h3><p>{detail}</p></div></li>)}</ul>
             </section>
-
-            {/* ═══ THREE IDEAS ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto grid md:grid-cols-3 gap-6">
-                    {[
-                        {
-                            icon: Layers,
-                            color: "var(--color-ember)",
-                            title: "Structure, not XML",
-                            body: "Say arm main { joints: 6; reach: 900mm; } and get six links and six revolute joints, mounted where an arm belongs. No transforms by hand.",
-                        },
-                        {
-                            icon: Ruler,
-                            color: "var(--color-electric)",
-                            title: "Units you think in",
-                            body: "650mm, 12m, 360deg, 2.5Nm, 300rpm. Lengths, masses and angles are normalized to SI when it compiles, so the file reads like a spec sheet.",
-                        },
-                        {
-                            icon: Palette,
-                            color: "var(--color-volt)",
-                            title: "Styled like CSS",
-                            body: "Selectors, classes, variables and a real cascade for color and materials — and the materials flow into the simulator and Gazebo.",
-                        },
-                    ].map(({ icon: Icon, color, title, body }) => (
-                        <div key={title} className="bg-[var(--color-ash)] border border-white/10 p-6 space-y-3" style={{ clipPath: cardClip }}>
-                            <Icon className="w-6 h-6" style={{ color }} />
-                            <h3 className="font-[var(--font-display)] text-2xl tracking-wider">{title}</h3>
-                            <p className="text-sm text-[var(--color-mist)] leading-relaxed">{body}</p>
-                        </div>
-                    ))}
+            <section id="materials" className="section split divided">
+                <div>
+                    <div className="eyebrow">Materials</div>
+                    <h2>Style the parts.</h2>
+                    <p>Selectors set color, metallic finish and roughness. IDs take priority over classes and attributes, then types. The last rule wins a tie.</p>
+                    <dl>{SELECTORS.map(({sel,what,note}) => <div key={sel}><dt>{sel}</dt><dd>{what} · {note}</dd></div>)}</dl>
                 </div>
+                <CodeWindow title="styled_quadruped.rss" code={STYLED}/>
             </section>
-
-            {/* ═══ OUTPUTS ═══ */}
-            <section id="outputs" className="py-20 px-6 relative z-10 border-b border-white/5 scroll-mt-20">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto">
-                    <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-electric)] uppercase font-mono">ONE FILE IN</span>
-                    <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider mt-2">EVERY FORMAT OUT</h2>
-                    <p className="text-sm text-[var(--color-mist)] mt-2 max-w-2xl">
-                        RSS compiles to a real robot model; the standard formats and the simulator are generated from it, so they never drift apart.
-                    </p>
-
-                    <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">
-                        {OUTPUTS.map(({ name, detail, pro, icon: Icon }) => (
-                            <div key={name} className="bg-[var(--color-ash)] border border-white/10 p-5 flex items-start gap-4">
-                                <div className="w-10 h-10 shrink-0 flex items-center justify-center bg-white/5 border border-white/10">
-                                    <Icon className="w-5 h-5 text-[var(--color-electric)]" />
-                                </div>
-                                <div className="min-w-0">
-                                    <div className="flex items-center gap-2 flex-wrap">
-                                        <h3 className="font-bold text-sm tracking-wide text-white">{name}</h3>
-                                        {pro && (
-                                            <span className="text-[9px] font-mono font-bold tracking-widest px-1.5 py-0.5 bg-[var(--color-ember)]/15 text-[var(--color-ember)] border border-[var(--color-ember)]/40 flex items-center gap-1">
-                                                <Lock className="w-2.5 h-2.5" /> PRO
-                                            </span>
-                                        )}
-                                    </div>
-                                    <p className="text-xs text-[var(--color-mist)] mt-1 leading-relaxed">{detail}</p>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                    <p className="text-[11px] text-[var(--color-smoke)] mt-4">
-                        PRO exports are free for the first 14 days, then part of the $10 early-access license.{" "}
-                        <Link href="/downloads" className="underline hover:text-white">
-                            Pricing
-                        </Link>
-                    </p>
+            <section id="joints" className="section split divided">
+                <div>
+                    <div className="eyebrow">Joints and motors</div>
+                    <h2>Place each limb.</h2>
+                    <p>Labels determine mounting points, with +X forward and +Y left. Set both effort and speed to model the way torque falls as a DC motor speeds up.</p>
+                    <dl>{LIMBS.map(({limb,mount,grows}) => <div key={limb}><dt>{limb}</dt><dd>{mount} · {grows}</dd></div>)}</dl>
                 </div>
+                <CodeWindow title="Motion examples" code={MOTORS}/>
             </section>
-
-            {/* ═══ STYLING ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto grid lg:grid-cols-2 gap-10 items-start">
-                    <div>
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-volt)] uppercase font-mono">SELECTORS · VARIABLES · CASCADE</span>
-                        <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider mt-2">IT REALLY IS CSS</h2>
-                        <p className="text-sm text-[var(--color-mist)] mt-3 leading-relaxed">
-                            When several rules match the same part, the most specific wins — <span className="font-mono text-white">#id</span> beats{" "}
-                            <span className="font-mono text-white">.class</span> and <span className="font-mono text-white">[attr]</span>, which beat a bare type — and among equals the later rule wins. Material presets
-                            like <span className="font-mono text-white">aluminum</span>, <span className="font-mono text-white">carbon_fiber</span> or{" "}
-                            <span className="font-mono text-white">rubber</span> set real color, metallic and roughness.
-                        </p>
-                        <div className="mt-8 divide-y divide-white/5 border border-white/10 bg-[var(--color-ash)]">
-                            {SELECTORS.map(({ sel, what, note }) => (
-                                <div key={sel} className="grid grid-cols-[minmax(0,10rem)_1fr] gap-4 px-4 py-3 text-xs">
-                                    <span className="font-mono text-[var(--color-flame)] break-all">{sel}</span>
-                                    <span className="text-[var(--color-mist)]">
-                                        <strong className="text-white font-semibold">{what}</strong> — {note}
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                    <CodeWindow title="styled_quadruped.rss" code={STYLED} />
+            <section id="embed" className="section split divided">
+                <div>
+                    <div className="eyebrow">Embed</div>
+                    <h2>Keep it in code.</h2>
+                    <p>Put an RSS block inside a comment or string. Studio reads the model alongside your controller, strips comment markers and points errors back to the source line.</p>
+                    <p>You can keep components and a robot in separate blocks within the same file.</p>
                 </div>
+                <Examples embedded/>
             </section>
-
-            {/* ═══ LIMBS & MOTORS ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto grid lg:grid-cols-2 gap-10 items-start">
-                    <CodeWindow title="limbs and motors" code={MOTORS} className="order-2 lg:order-1" />
-                    <div className="order-1 lg:order-2">
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-ember)] uppercase font-mono">LIMBS · JOINTS · MOTORS</span>
-                        <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider mt-2">PARTS GO WHERE THEY BELONG</h2>
-                        <p className="text-sm text-[var(--color-mist)] mt-3 leading-relaxed">
-                            A limb&apos;s label places it: <span className="font-mono text-white">leg front_left</span> mounts under the front-left corner. Joints pivot at the end of each segment, like real hardware, with ROS axes
-                            (+X forward, +Y left). Give a joint both <span className="font-mono text-white">effort</span> and <span className="font-mono text-white">speed</span> and it behaves like a DC motor — torque falls with
-                            speed, so a wheel settles at a top speed instead of accelerating forever.
-                        </p>
-                        <div className="mt-8 border border-white/10 bg-[var(--color-ash)] divide-y divide-white/5">
-                            {LIMBS.map(({ limb, mount, grows }) => (
-                                <div key={limb} className="grid grid-cols-[6.5rem_1fr] gap-3 px-4 py-3 text-xs">
-                                    <span className="font-mono text-[var(--color-electric)]">{limb}</span>
-                                    <span className="text-[var(--color-mist)]">
-                                        {mount} <span className="text-[var(--color-smoke)]">· {grows}</span>
-                                    </span>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
+            <section id="import" className="section split divided">
+                <div>
+                    <div className="eyebrow">Import</div>
+                    <h2>Share a design.</h2>
+                    <p>Import a separate <code>design.rss</code> to access joints, links, components and classes by name. Joint indices match the simulator. Studio updates the preview as you edit.</p>
+                    <p>Share a component across files with <code>use &quot;parts.rss:servo_leg&quot;</code>.</p>
                 </div>
+                <Examples/>
             </section>
-
-            {/* ═══ EMBEDDED ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto grid lg:grid-cols-2 gap-10 items-start">
-                    <div>
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-plasma)] uppercase font-mono">PYTHON · C++ · RUST</span>
-                        <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider mt-2">THE ROBOT LIVES IN YOUR CODE</h2>
-                        <p className="text-sm text-[var(--color-mist)] mt-3 leading-relaxed">
-                            Put the description between <span className="font-mono text-white">&lt;&lt;&lt;RSS&gt;&gt;&gt;</span> markers inside a comment or string, and the body and the behaviour ship as one file. Compile errors
-                            point at the line and column of your source file. NELO Studio spots the block and runs the program with the STACC SDK on its path.
-                        </p>
-                        <ul className="mt-6 space-y-2.5">
-                            {[
-                                "One file to review, version and hand to a teammate",
-                                "Several blocks per file — a component library and a robot",
-                                "Comment leaders (#, //, *) are stripped for you",
-                            ].map((item) => (
-                                <li key={item} className="flex items-start gap-2 text-sm text-[var(--color-mist)]">
-                                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-plasma)]" />
-                                    <span>{item}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                    <div>
-                        <div className="flex gap-2 mb-3">
-                            {(Object.keys(EMBEDDED) as Array<keyof typeof EMBEDDED>).map((id) => (
-                                <button
-                                    key={id}
-                                    onClick={() => setLang(id)}
-                                    className={`px-4 py-1.5 text-xs font-bold tracking-wider uppercase cursor-pointer transition-all ${
-                                        lang === id ? "bg-[var(--color-plasma)] text-[var(--color-void)]" : "bg-white/5 text-[var(--color-mist)] hover:text-white"
-                                    }`}
-                                >
-                                    {id === "cpp" ? "C++" : id}
-                                </button>
-                            ))}
-                        </div>
-                        <CodeWindow title={EMBEDDED[lang].file} code={EMBEDDED[lang].code} />
-                    </div>
+            <section id="control" className="section split divided">
+                <div>
+                    <div className="eyebrow">Control</div>
+                    <h2>Close the loop.</h2>
+                    <p>STACC exchanges commands and state through shared memory. In lockstep mode, the simulator waits for the controller at each step.</p>
+                    <p className="compact">Development machine measurements with a Python runtime targeting 1,000 steps per second. Timing varies with the model and computer.</p>
                 </div>
+                <table>
+                    <thead><tr><th>Controller</th><th>Steps/s</th><th>Round trip<br/>Median / p99</th></tr></thead>
+                    <tbody>{SHM.map(({lang,rate,rtt}) => <tr key={lang}><td>{lang}</td><td>{rate}</td><td>{rtt}</td></tr>)}</tbody>
+                </table>
             </section>
-
-            {/* ═══ ONE FILE, EVERY LANGUAGE ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto grid lg:grid-cols-2 gap-10 items-start">
-                    <div>
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-volt)] uppercase font-mono">DESIGN.RSS → PYTHON · C++ · RUST</span>
-                        <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider mt-2">IMPORT YOUR ROBOT</h2>
-                        <p className="text-sm text-[var(--color-mist)] mt-3 leading-relaxed">
-                            Or keep the robot in its own <span className="font-mono text-white">design.rss</span> and import it. Its robot, joints, links, components and{" "}
-                            <span className="font-mono text-white">class:</span> groups arrive as names in your code. Joint indices follow the simulator&apos;s order, so they index command arrays
-                            directly.
-                        </p>
-                        <ul className="mt-6 space-y-2.5">
-                            {[
-                                "Open the controller and the 3D view follows design.rss, live",
-                                "Edit design.rss anywhere — the view and the generated C++ / Rust names update",
-                                "Shared parts across files: use \"parts.rss:servo_leg\";",
-                            ].map((item) => (
-                                <li key={item} className="flex items-start gap-2 text-sm text-[var(--color-mist)]">
-                                    <Check className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-volt)]" />
-                                    <span>{item}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                    <div>
-                        <div className="flex gap-2 mb-3">
-                            {(Object.keys(IMPORTS) as Array<keyof typeof IMPORTS>).map((id) => (
-                                <button
-                                    key={id}
-                                    onClick={() => setImportLang(id)}
-                                    className={`px-4 py-1.5 text-xs font-bold tracking-wider uppercase cursor-pointer transition-all ${
-                                        importLang === id ? "bg-[var(--color-volt)] text-[var(--color-void)]" : "bg-white/5 text-[var(--color-mist)] hover:text-white"
-                                    }`}
-                                >
-                                    {id === "cpp" ? "C++" : id}
-                                </button>
-                            ))}
-                        </div>
-                        <CodeWindow title={IMPORTS[importLang].file} code={IMPORTS[importLang].code} />
-                        <p className="text-[11px] text-[var(--color-smoke)] mt-3">{IMPORTS[importLang].note}</p>
-                    </div>
-                </div>
+            <section id="limits" className="section split divided">
+                <div><div className="eyebrow">Scope</div><h2>Current limits.</h2><Link href="/products" className="text-link">All products <ArrowUpRight/></Link></div>
+                <ul className="steps">{LIMITS.map((limit,i) => <li key={limit}><small>0{i + 1}</small><p>{limit}</p></li>)}</ul>
             </section>
-
-            {/* ═══ REAL-TIME ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto">
-                    <div className="grid lg:grid-cols-2 gap-10 items-end">
-                        <div>
-                            <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-electric)] uppercase font-mono">FROM DESCRIPTION TO CONTROL LOOP</span>
-                            <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider mt-2">CLOSE THE LOOP AT 1 kHz</h2>
-                            <p className="text-sm text-[var(--color-mist)] mt-3 leading-relaxed">
-                                Once your robot is loaded, a controller in C++, Rust or Python talks to the simulator through shared memory — no sockets, no JSON per step. In{" "}
-                                <span className="font-mono text-white">lockstep</span> mode the simulator waits for your answer to every step, so the same controller produces the same trajectory, bit for bit.
-                            </p>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-[var(--color-mist)]">
-                            <Timer className="w-5 h-5 text-[var(--color-electric)] shrink-0" />
-                            <span>Measured on our development machine, Python runtime at a 1000 Hz target. Every language hits the runtime&apos;s own ~940 Hz loop rate.</span>
-                        </div>
-                    </div>
-
-                    <div className="mt-8 overflow-x-auto">
-                        <table className="w-full min-w-[480px] text-left border border-white/10 bg-[var(--color-ash)]">
-                            <thead>
-                                <tr className="border-b border-white/10 text-[10px] font-mono tracking-widest text-[var(--color-smoke)] uppercase">
-                                    <th className="px-4 py-3 font-normal">Controller (lockstep)</th>
-                                    <th className="px-4 py-3 font-normal">Closed-loop steps/s</th>
-                                    <th className="px-4 py-3 font-normal">Round trip median / p99</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-white/5 text-sm">
-                                {SHM.map(({ lang: l, rate, rtt }) => (
-                                    <tr key={l}>
-                                        <td className="px-4 py-3 text-white">{l}</td>
-                                        <td className="px-4 py-3 font-mono text-[var(--color-electric)]">{rate}</td>
-                                        <td className="px-4 py-3 font-mono text-[var(--color-mist)]">{rtt}</td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            {/* ═══ HONEST LIMITS ═══ */}
-            <section className="py-20 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto grid lg:grid-cols-[1fr_1.4fr] gap-10">
-                    <div>
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-mist)] uppercase font-mono">WHAT RSS DOESN&apos;T DO YET</span>
-                        <h2 className="font-[var(--font-display)] text-5xl tracking-wider mt-2">KNOWN LIMITS</h2>
-                        <p className="text-sm text-[var(--color-mist)] mt-3 leading-relaxed">
-                            RSS tells you when it can&apos;t do something instead of faking it. Anything it doesn&apos;t understand is kept and reported as a warning — never silently dropped.
-                        </p>
-                    </div>
-                    <ul className="space-y-3">
-                        {LIMITS.map((item) => (
-                            <li key={item} className="flex items-start gap-3 p-4 bg-[var(--color-ash)]/60 border border-white/10 border-dashed text-sm text-[var(--color-mist)]">
-                                <Cpu className="w-4 h-4 mt-0.5 shrink-0 text-[var(--color-smoke)]" />
-                                <span>{item}</span>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-            </section>
-
-            {/* ═══ CTA ═══ */}
-            <section className="py-24 px-6 relative z-10">
-                <div className="max-w-4xl mx-auto text-center space-y-6">
-                    <Code2 className="w-10 h-10 mx-auto text-[var(--color-ember)]" />
-                    <h2 className="font-[var(--font-display)] text-5xl sm:text-6xl tracking-wider">
-                        WRITE YOUR FIRST <span className="text-[var(--color-ember)] text-glow">ROBOT</span>
-                    </h2>
-                    <p className="text-sm text-[var(--color-mist)] max-w-xl mx-auto">
-                        NELO Studio ships with example robots — an arm, a quadruped, a drone and a warehouse rover — ready to open, edit and simulate.
-                    </p>
-                    <div className="flex flex-wrap justify-center gap-4 pt-2">
-                        <Link
-                            href="/downloads"
-                            className="bg-[var(--color-ember)] hover:brightness-110 text-[var(--color-void)] px-8 py-4 font-bold text-xs tracking-wider flex items-center gap-2 transition-all"
-                            style={{ clipPath: clip }}
-                        >
-                            <Download className="w-4 h-4" />
-                            <span>DOWNLOAD NELO STUDIO</span>
-                        </Link>
-                        <Link
-                            href="/products#nelo-studio"
-                            className="bg-[var(--color-ash)] hover:bg-white/10 text-white border border-white/10 px-8 py-4 font-bold text-xs tracking-wider flex items-center gap-2 transition-all"
-                            style={{ clipPath: clip }}
-                        >
-                            <span>SEE NELO STUDIO</span>
-                            <ArrowRight className="w-4 h-4" />
-                        </Link>
-                    </div>
-                </div>
-            </section>
-
-            <footer className="border-t border-white/5 py-12 px-6 relative z-10">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-                    <div className="flex items-center gap-3">
-                        <Image src="/logo.png" alt="Nelo" width={24} height={24} className="rounded-lg" />
-                        <span className="font-[var(--font-display)] text-sm tracking-[0.2em]">NELO ROBOTICS PVT LTD</span>
-                    </div>
-                    <div className="flex flex-wrap justify-center items-center gap-x-8 gap-y-2 text-xs text-[var(--color-smoke)] tracking-wider">
-                        <Link href="/" className="hover:text-[var(--color-ember)] transition-colors">HOME</Link>
-                        <Link href="/products" className="hover:text-[var(--color-ember)] transition-colors">PRODUCTS</Link>
-                        <Link href="/products/rss" className="hover:text-[var(--color-ember)] transition-colors">RSS</Link>
-                        <Link href="/downloads" className="hover:text-[var(--color-ember)] transition-colors">DOWNLOADS</Link>
-                        <Link href="/usecases" className="hover:text-[var(--color-ember)] transition-colors">USE CASES</Link>
-                        <span>© 2026</span>
-                    </div>
-                </div>
-            </footer>
-        </div>
-    );
+        </main>
+        <Footer />
+    </>;
 }

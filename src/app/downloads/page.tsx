@@ -1,665 +1,112 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { Suspense } from "react";
-import {
-    Download,
-    Terminal,
-    Copy,
-    Check,
-    Cpu,
-    Shield,
-    Sparkles,
-    ChevronDown,
-    ExternalLink,
-    Laptop,
-    CheckCircle2,
-    HardDrive,
-    Layers,
-    Code2,
-    Zap,
-    Monitor,
-    Play,
-    Server,
-    Flame,
-    Lock,
-} from "lucide-react";
+import { ArrowUpRight, ArrowDownToLine, Check, ChevronDown, Copy, Terminal } from "lucide-react";
 import Nav from "@/components/Nav";
+import Footer from "@/components/Footer";
+import release from "@/data/releases.json";
 
-type SuiteType = "studio" | "cli";
-type OSType = "linux" | "windows" | "macos";
-
-import RELEASES from "@/data/releases.json";
-
-function InstallerUnavailable({ title, note }: { title: string; note: string }) {
-    return (
-        <div className="bg-[var(--color-ash)]/50 border border-white/10 border-dashed p-6 space-y-3">
-            <span className="text-[9px] px-2 py-0.5 font-bold tracking-widest bg-white/5 text-[var(--color-mist)] border border-white/10 font-mono uppercase">
-                Not released yet
-            </span>
-            <h3 className="font-[var(--font-display)] text-2xl tracking-wider">{title}</h3>
-            <p className="text-xs text-[var(--color-mist)] max-w-2xl leading-relaxed">{note}</p>
-        </div>
-    );
-}
-
-const PRODUCTS = {
-    stacc: {
-        name: "STACC",
-        color: "var(--color-electric)",
-        price: "₹4,999",
-        desc: "Universal robotics 1000Hz physics & control platform",
-        package: "stacc",
-    },
-    "nil-sdk": {
-        name: "NIL",
-        color: "var(--color-plasma)",
-        price: "₹7,999",
-        desc: "Self-evolving causal cognitive agent framework",
-        package: "nil-sdk",
-    },
-    "nil-stacc": {
-        name: "NIL×STACC",
-        color: "var(--color-ember)",
-        price: "₹14,999",
-        desc: "Complete intelligence & robotics suite",
-        package: "nil-stacc",
-    },
+const { linux, macos, windows } = release.studio;
+const platforms = ["Linux", "macOS", "Windows", "NELO CLI"] as const;
+type Platform = typeof platforms[number];
+type Installer = {
+    title: string;
+    arch: string;
+    size: string;
+    fileName: string;
+    installCmd: string | null;
+    downloadUrl: string;
+    sha256: string;
+    available?: boolean;
+};
+const packages: Record<Platform, Installer[]> = {
+    Linux: [linux.appimage, linux.deb, linux.rpm, linux.pacman],
+    macOS: [macos.dmg, macos.x64Dmg],
+    Windows: [windows.exe],
+    "NELO CLI": [],
 };
 
-function DownloadContent() {
-    const searchParams = useSearchParams();
-    const preselected = searchParams.get("product") || "";
-
-    // Main Selection State: Studio vs CLI
-    const [activeSuite, setActiveSuite] = useState<SuiteType>("studio");
-
-    // Platform State
-    const [detectedOS, setDetectedOS] = useState<OSType>("linux");
-    const [activeTab, setActiveTab] = useState<OSType>("linux");
-
-    // Copy Tooltip State
-    const [copiedText, setCopiedText] = useState<string | null>(null);
-
-    const linuxInstallCommand = "curl -fsSL https://nelorobotics.tech/install.sh | bash";
-
-    // Checksums Accordion State
-    const [showChecksums, setShowChecksums] = useState<boolean>(false);
-
-    // License Validation State (CLI SDK)
-    const [selectedProduct, setSelectedProduct] = useState(
-        preselected || "nil-stacc",
-    );
-
-    // Detect the visitor's OS and open the matching tab. Nothing downloads until they click.
+function Command({ text }: { text: string }) {
+    const [message, setMessage] = useState("");
     useEffect(() => {
-        if (typeof window === "undefined") return;
-        const ua = window.navigator.userAgent.toLowerCase();
-        const osDetected: OSType = ua.includes("win") ? "windows" : ua.includes("mac") ? "macos" : "linux";
-        setDetectedOS(osDetected);
-        setActiveTab(osDetected);
-    }, []);
-
-    useEffect(() => {
-        if (preselected && PRODUCTS[preselected as keyof typeof PRODUCTS]) {
-            setSelectedProduct(preselected);
-        }
-    }, [preselected]);
-
-    const copyToClipboard = (text: string) => {
-        navigator.clipboard.writeText(text);
-        setCopiedText(text);
-        setTimeout(() => setCopiedText(null), 2500);
-    };
-
-    return (
-        <div className="relative min-h-screen bg-[var(--color-void)] text-[var(--color-ivory)] overflow-hidden font-sans">
-            {/* Ambient Background Energy */}
-            <div className="absolute top-[10%] left-[5%] w-[500px] h-[500px] bg-[var(--color-ember)]/[0.04] rounded-full blur-[160px] pointer-events-none" />
-            <div className="absolute bottom-[20%] right-[10%] w-[600px] h-[600px] bg-[var(--color-electric)]/[0.03] rounded-full blur-[180px] pointer-events-none" />
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* HERO HEADER & TOP-LEVEL SUITE SELECTOR                          */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            <section className="pt-32 pb-8 px-6 relative z-10 border-b border-white/5">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto">
-                    <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-volt)] border border-[var(--color-volt)]/30 bg-[var(--color-volt)]/5 px-3.5 py-1.5 uppercase font-mono">
-                            OFFICIAL RELEASES — {RELEASES.version}
-                        </span>
-                        <span className="text-[10px] font-mono text-[var(--color-mist)]">
-                            UPDATED {RELEASES.releaseDate.toUpperCase()}
-                        </span>
-                    </div>
-
-                    <h1 className="font-[var(--font-display)] text-5xl sm:text-7xl md:text-8xl tracking-wider mt-6 leading-none">
-                        GET{" "}
-                        <span className="text-[var(--color-ember)] text-glow">
-                            NELO SUITE
-                        </span>
-                    </h1>
-
-                    <p className="text-[var(--color-mist)] text-base sm:text-lg mt-4 max-w-3xl leading-relaxed">
-                        Choose between the visual <strong className="text-white">NELO Studio Desktop IDE</strong> (standalone window with 3D MuJoCo Physics, CAD Studio, and Monaco Editor) or the ultra-fast <strong className="text-white">NELO CLI &amp; Python SDK</strong> for headless servers, Docker, and robot on-board hardware.
-                    </p>
-
-                    {/* TOP-LEVEL SUITE SELECTOR TABS */}
-                    <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
-                        {/* 1. NELO STUDIO */}
-                        <button
-                            onClick={() => setActiveSuite("studio")}
-                            className={`p-4 border text-left transition-all cursor-pointer relative ${
-                                activeSuite === "studio"
-                                    ? "bg-[var(--color-ash)] border-[var(--color-ember)]/80 shadow-lg shadow-[var(--color-ember)]/5"
-                                    : "bg-[var(--color-ash)]/40 border-white/10 hover:border-white/20"
-                            }`}
-                            style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
-                        >
-                            <div className="flex items-center gap-3">
-                                <Monitor className={`w-5 h-5 ${activeSuite === "studio" ? "text-[var(--color-ember)]" : "text-[var(--color-mist)]"}`} />
-                                <div>
-                                    <div className="text-sm font-bold tracking-wider text-white flex items-center gap-2">
-                                        <span>1. NELO STUDIO</span>
-                                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-ember)]/20 text-[var(--color-ember)] border border-[var(--color-ember)]/40 font-mono">
-                                            GUI DESKTOP
-                                        </span>
-                                    </div>
-                                    <p className="text-[11px] text-[var(--color-mist)] mt-0.5">
-                                        Native window application (No browser). Visual 3D simulation &amp; CAD.
-                                    </p>
-                                </div>
-                            </div>
-                        </button>
-
-                        {/* 2. NELO CLI */}
-                        <button
-                            onClick={() => setActiveSuite("cli")}
-                            className={`p-4 border text-left transition-all cursor-pointer relative ${
-                                activeSuite === "cli"
-                                    ? "bg-[var(--color-ash)] border-[var(--color-volt)]/80 shadow-lg shadow-[var(--color-volt)]/5"
-                                    : "bg-[var(--color-ash)]/40 border-white/10 hover:border-white/20"
-                            }`}
-                            style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
-                        >
-                            <div className="flex items-center gap-3">
-                                <Terminal className={`w-5 h-5 ${activeSuite === "cli" ? "text-[var(--color-volt)]" : "text-[var(--color-mist)]"}`} />
-                                <div>
-                                    <div className="text-sm font-bold tracking-wider text-white flex items-center gap-2">
-                                        <span>2. NELO CLI &amp; SDK</span>
-                                        <span className="text-[9px] px-1.5 py-0.5 rounded bg-[var(--color-volt)]/20 text-[var(--color-volt)] border border-[var(--color-volt)]/40 font-mono">
-                                            COMING SOON
-                                        </span>
-                                    </div>
-                                    <p className="text-[11px] text-[var(--color-mist)] mt-0.5">
-                                        Terminal command-line &amp; Python SDK for CI/CD, Jetson &amp; servers.
-                                    </p>
-                                </div>
-                            </div>
-                        </button>
-                    </div>
-                </div>
-            </section>
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* VIEW 1: NELO STUDIO DESKTOP (NATIVE WINDOW)                     */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {activeSuite === "studio" && (
-                <section className="py-12 px-6 relative z-10 animate-fade-up">
-                    <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto space-y-8">
-                        {/* PRICING — 14-day trial, then a one-time early-access license */}
-                        <div className="grid md:grid-cols-2 gap-5">
-                            <div className="bg-[var(--color-ash)] border border-white/10 p-6 space-y-4"
-                                style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
-                            >
-                                <div>
-                                    <span className="text-[10px] font-bold tracking-widest text-[var(--color-volt)] uppercase font-mono">FREE</span>
-                                    <h3 className="font-[var(--font-display)] text-3xl tracking-wider mt-1">
-                                        {RELEASES.pricing.studio.trialDays}-DAY TRIAL, THEN FREE CORE
-                                    </h3>
-                                </div>
-                                <ul className="space-y-2">
-                                    {RELEASES.pricing.studio.free.map((item) => (
-                                        <li key={item} className="flex items-start gap-2 text-xs text-[var(--color-mist)]">
-                                            <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--color-volt)]" />
-                                            <span>{item}</span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-
-                            <div className="bg-[var(--color-ash)] border border-[var(--color-ember)]/60 p-6 space-y-4 flex flex-col justify-between"
-                                style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
-                            >
-                                <div className="space-y-4">
-                                    <div className="flex items-end justify-between gap-4">
-                                        <div>
-                                            <span className="text-[10px] font-bold tracking-widest text-[var(--color-ember)] uppercase font-mono">
-                                                {RELEASES.pricing.studio.label}
-                                            </span>
-                                            <div className="font-[var(--font-display)] text-5xl tracking-wider mt-1">
-                                                {RELEASES.pricing.studio.price}
-                                                <span className="text-xs font-mono text-[var(--color-smoke)] ml-2">{RELEASES.pricing.studio.period.toUpperCase()}</span>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <ul className="space-y-2">
-                                        {RELEASES.pricing.studio.includes.map((item) => (
-                                            <li key={item} className="flex items-start gap-2 text-xs text-[var(--color-mist)]">
-                                                <Check className="w-3.5 h-3.5 mt-0.5 shrink-0 text-[var(--color-ember)]" />
-                                                <span>{item}</span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <p className="text-[11px] text-[var(--color-smoke)]">{RELEASES.pricing.studio.activation}</p>
-                                </div>
-                                {RELEASES.pricing.studio.buyUrl ? (
-                                    <a
-                                        href={RELEASES.pricing.studio.buyUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="px-8 py-4 bg-[var(--color-ember)] hover:brightness-110 text-[var(--color-void)] font-bold text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all"
-                                        style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                                    >
-                                        <Lock className="w-4 h-4" />
-                                        <span>BUY LICENSE — {RELEASES.pricing.studio.price}</span>
-                                    </a>
-                                ) : (
-                                    <div className="px-8 py-4 bg-white/5 border border-white/10 text-[var(--color-mist)] font-bold text-xs tracking-wider flex items-center justify-center gap-2">
-                                        <Lock className="w-4 h-4" />
-                                        <span>CHECKOUT OPENS SOON — START THE FREE TRIAL BELOW</span>
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-
-                        {/* OS Selection Bar */}
-                        <div className="flex flex-wrap items-center justify-between gap-4 p-4 bg-[var(--color-ash)] border border-white/10"
-                            style={{ clipPath: "polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px))" }}
-                        >
-                            <div className="flex items-center gap-3">
-                                <Laptop className="w-5 h-5 text-[var(--color-ember)]" />
-                                <div>
-                                    <div className="text-xs font-bold tracking-wider text-white">
-                                        TARGET PLATFORM: <span className="text-[var(--color-volt)] uppercase font-mono">{activeTab}</span>
-                                    </div>
-                                    <div className="text-[11px] text-[var(--color-smoke)]">
-                                        Standalone native window with embedded Python 3.11, NIL Daemon (8765) &amp; STACC 1000Hz (8766).
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center gap-2">
-                                {(["linux", "windows", "macos"] as OSType[]).map((os) => (
-                                    <button
-                                        key={os}
-                                        onClick={() => setActiveTab(os)}
-                                        className={`px-3.5 py-1.5 text-xs font-bold tracking-wider transition-all cursor-pointer uppercase ${
-                                            activeTab === os
-                                                ? "bg-[var(--color-ember)] text-[var(--color-void)]"
-                                                : "bg-white/5 text-[var(--color-mist)] hover:text-white"
-                                        }`}
-                                    >
-                                        {os}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* LINUX PACKAGES */}
-                        {activeTab === "linux" && (
-                            <div className="space-y-6">
-                                <div className="bg-[var(--color-ash)] border border-[var(--color-volt)]/50 p-6 shadow-lg shadow-[var(--color-volt)]/5">
-                                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-                                        <div className="space-y-2 min-w-0">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <span className="text-[10px] font-bold tracking-widest text-[var(--color-volt)] uppercase font-mono">RECOMMENDED · LINUX QUICK INSTALL</span>
-                                                <span className="text-[10px] font-mono text-[var(--color-smoke)]">detects distro · verifies download</span>
-                                            </div>
-                                            <h3 className="font-[var(--font-display)] text-2xl tracking-wider">Install NELO Studio</h3>
-                                            <code className="block break-all rounded border border-white/10 bg-black/40 px-3 py-3 text-xs sm:text-sm text-[var(--color-volt)] font-mono">{linuxInstallCommand}</code>
-                                            <p className="text-[11px] text-[var(--color-mist)]">Downloads the latest Linux release and selects the package for your system. Review the installer script before running it if you prefer.</p>
-                                        </div>
-                                        <button
-                                            onClick={() => copyToClipboard(linuxInstallCommand)}
-                                            className="shrink-0 px-6 py-4 bg-[var(--color-volt)] hover:brightness-110 text-[var(--color-void)] font-bold text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all"
-                                            style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                                        >
-                                            {copiedText === linuxInstallCommand ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                                            <span>{copiedText === linuxInstallCommand ? "COPIED" : "COPY INSTALL COMMAND"}</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Manual AppImage download for users who prefer installing by hand. */}
-                                <div className="bg-[var(--color-ash)] border border-white/10 p-6 flex flex-col md:flex-row items-center justify-between gap-6"
-                                    style={{ clipPath: "polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)" }}
-                                >
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-bold tracking-widest text-[var(--color-volt)] uppercase font-mono">ALL LINUX DISTROS</span>
-                                            <span className="text-[10px] font-mono text-[var(--color-smoke)]">{RELEASES.studio.linux.appimage.size}</span>
-                                        </div>
-                                        <h3 className="font-[var(--font-display)] text-2xl tracking-wider">{RELEASES.studio.linux.appimage.title}</h3>
-                                        <p className="text-xs text-[var(--color-mist)] font-mono">{RELEASES.studio.linux.appimage.fileName}</p>
-                                    </div>
-
-                                    <div className="space-y-2 shrink-0 w-full md:w-auto">
-                                        <a
-                                            href={RELEASES.studio.linux.appimage.downloadUrl}
-                                            className="px-8 py-4 bg-[var(--color-volt)] hover:brightness-110 text-[var(--color-void)] font-bold text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all"
-                                            style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                                        >
-                                            <Download className="w-4 h-4" />
-                                            <span>MANUAL APPIMAGE DOWNLOAD</span>
-                                        </a>
-                                        <button
-                                            onClick={() => copyToClipboard(RELEASES.studio.linux.appimage.installCmd)}
-                                            className="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-[var(--color-mist)] hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                                        >
-                                            {copiedText === RELEASES.studio.linux.appimage.installCmd ? <Check className="w-3 h-3 text-[var(--color-volt)]" /> : <Copy className="w-3 h-3" />}
-                                            <span>Copy Run Command</span>
-                                        </button>
-                                    </div>
-                                </div>
-
-                                {/* Native Linux packages published with this release. */}
-                                <div className="grid md:grid-cols-3 gap-5">
-                                    {([
-                                        { pkg: RELEASES.studio.linux.deb, label: "Ubuntu / Debian", ext: ".DEB", color: "text-[var(--color-ember)]" },
-                                        { pkg: RELEASES.studio.linux.rpm, label: "Fedora / RHEL", ext: ".RPM", color: "text-[var(--color-plasma)]" },
-                                    ] as Array<{ pkg: { title: string; fileName: string; size: string; installCmd: string; downloadUrl: string; note?: string }; label: string; ext: string; color: string }>).map(({ pkg, label, ext, color }) => (
-                                        <div key={pkg.fileName} className="bg-[var(--color-ash)] border border-white/10 p-5 flex flex-col justify-between space-y-4">
-                                            <div>
-                                                <div className="flex items-center justify-between mb-2">
-                                                    <span className={`text-[10px] font-bold tracking-widest uppercase font-mono ${color}`}>{label}</span>
-                                                    <span className="text-[10px] font-mono text-[var(--color-smoke)]">{pkg.size}</span>
-                                                </div>
-                                                <h4 className="font-[var(--font-display)] text-xl tracking-wider">{pkg.title}</h4>
-                                                <p className="text-xs text-[var(--color-mist)] mt-1 font-mono">{pkg.fileName}</p>
-                                                {pkg.note && <p className="text-[11px] text-amber-500 mt-2">{pkg.note}</p>}
-                                            </div>
-
-                                            <div className="space-y-2">
-                                                <a
-                                                    href={pkg.downloadUrl}
-                                                    className="w-full py-3 bg-white/10 hover:bg-white/20 text-white font-bold text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer transition-all border border-white/20"
-                                                    style={{ clipPath: "polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" }}
-                                                >
-                                                    <Download className="w-4 h-4" />
-                                                    <span>DOWNLOAD {ext}</span>
-                                                </a>
-                                                <button
-                                                    onClick={() => copyToClipboard(pkg.installCmd)}
-                                                    className="w-full py-2 bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-mono text-[var(--color-mist)] hover:text-white flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
-                                                >
-                                                    {copiedText === pkg.installCmd ? <Check className="w-3 h-3 text-[var(--color-volt)]" /> : <Copy className="w-3 h-3" />}
-                                                    <span>Copy Install Command</span>
-                                                </button>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-
-                                {/* Arch package feed remains separate from the current native Linux bundles. */}
-                                <div className="bg-[var(--color-ash)]/50 border border-white/10 border-dashed p-5 flex flex-col justify-between space-y-3">
-                                    <div>
-                                        <div className="flex items-center justify-between mb-2">
-                                            <span className="text-[9px] px-2 py-0.5 font-bold tracking-widest bg-white/5 text-[var(--color-mist)] border border-white/10 font-mono uppercase">
-                                                Coming Soon
-                                            </span>
-                                        </div>
-                                        <h4 className="font-[var(--font-display)] text-lg tracking-wider text-[var(--color-mist)]">{RELEASES.studio.linux.aur.title}</h4>
-                                        <p className="text-[11px] text-[var(--color-smoke)] mt-2 leading-relaxed">{RELEASES.studio.linux.aur.note}</p>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-
-                        {/* WINDOWS PACKAGE */}
-                        {activeTab === "windows" && (
-                            RELEASES.studio.windows.exe.available ? (
-                            <div className="space-y-6">
-                                <div className="bg-[var(--color-ash)] border border-white/10 p-6 flex flex-col md:flex-row items-center justify-between gap-6"
-                                    style={{ clipPath: "polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)" }}
-                                >
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-bold tracking-widest text-[var(--color-electric)] uppercase font-mono">RECOMMENDED INSTALLER</span>
-                                            <span className="text-[10px] font-mono text-[var(--color-smoke)]">{RELEASES.studio.windows.exe.size}</span>
-                                        </div>
-                                        <h3 className="font-[var(--font-display)] text-2xl tracking-wider">{RELEASES.studio.windows.exe.title}</h3>
-                                        <p className="text-xs text-[var(--color-mist)] mt-1 font-mono">{RELEASES.studio.windows.exe.fileName}</p>
-                                        <p className="text-[11px] text-amber-500 mt-2 max-w-md">{RELEASES.studio.windows.exe.note}</p>
-                                    </div>
-
-                                    <a
-                                        href={RELEASES.studio.windows.exe.downloadUrl}
-                                        className="px-8 py-4 bg-[var(--color-electric)] hover:brightness-110 text-[var(--color-void)] font-bold text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-all"
-                                        style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                                    >
-                                        <Download className="w-4 h-4" />
-                                        <span>DOWNLOAD WINDOWS INSTALLER (.EXE)</span>
-                                    </a>
-                                </div>
-                            </div>
-                            ) : (
-                                <InstallerUnavailable
-                                    title={RELEASES.studio.windows.exe.title}
-                                    note={RELEASES.studio.windows.exe.note}
-                                />
-                            )
-                        )}
-
-                        {/* MACOS PACKAGES */}
-                        {activeTab === "macos" && (
-                            <div className="grid md:grid-cols-2 gap-5">
-                                {([
-                                    { pkg: RELEASES.studio.macos.dmg, label: "APPLE SILICON" },
-                                    { pkg: RELEASES.studio.macos.x64Dmg, label: "INTEL" },
-                                ] as Array<{ pkg: { title: string; fileName: string; size: string; downloadUrl: string; note?: string; available: boolean }; label: string }>).map(({ pkg, label }) => (
-                                <div key={pkg.fileName} className="bg-[var(--color-ash)] border border-white/10 p-6 flex flex-col md:flex-row items-center justify-between gap-6"
-                                    style={{ clipPath: "polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%)" }}
-                                >
-                                    <div className="space-y-2">
-                                        <div className="flex items-center gap-2">
-                                            <span className="text-[10px] font-bold tracking-widest text-[var(--color-plasma)] uppercase font-mono">{label}</span>
-                                            <span className="text-[10px] font-mono text-[var(--color-smoke)]">{pkg.size}</span>
-                                        </div>
-                                        <h3 className="font-[var(--font-display)] text-2xl tracking-wider">{pkg.title}</h3>
-                                        <p className="text-xs text-[var(--color-mist)] mt-1 font-mono">{pkg.fileName}</p>
-                                        <p className="text-[11px] text-amber-500 mt-2 max-w-md">{pkg.note}</p>
-                                    </div>
-
-                                    {pkg.available ? (
-                                        <a
-                                            href={pkg.downloadUrl}
-                                            className="px-8 py-4 bg-[var(--color-plasma)] hover:brightness-110 text-[var(--color-void)] font-bold text-xs tracking-wider flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-all"
-                                            style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                                        >
-                                            <Download className="w-4 h-4" />
-                                            <span>DOWNLOAD DMG</span>
-                                        </a>
-                                    ) : (
-                                        <span className="px-5 py-3 border border-white/10 text-[var(--color-smoke)] text-xs font-mono uppercase shrink-0">
-                                            Not released yet
-                                        </span>
-                                    )}
-                                </div>
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </section>
-            )}
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* VIEW 2: NELO CLI & PYTHON SDK (HEADLESS)                        */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {activeSuite === "cli" && (
-                <section className="py-12 px-6 relative z-10 animate-fade-up">
-                    <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto space-y-8">
-                        <div>
-                            <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-volt)] uppercase font-mono">
-                                HEADLESS POWERHOUSE &amp; PYTHON SDK
-                            </span>
-                            <h2 className="font-[var(--font-display)] text-4xl sm:text-5xl tracking-wider mt-2">
-                                INSTALL NELO-CLI
-                            </h2>
-                            <p className="text-xs sm:text-sm text-[var(--color-mist)] mt-1 max-w-3xl">
-                                Execute 1000Hz physics steps, trigger NIL causal evolutionary cycles, compute spatial kinematics, and export CAD geometries directly from terminal scripts, Docker, or edge hardware.
-                            </p>
-                        </div>
-
-                        {/* The CLI is not published to any package manager yet. */}
-                        <div className="bg-[var(--color-ash)]/50 border border-white/10 border-dashed p-6 space-y-3">
-                            <span className="text-[9px] px-2 py-0.5 font-bold tracking-widest bg-white/5 text-[var(--color-mist)] border border-white/10 font-mono uppercase">
-                                Not released yet
-                            </span>
-                            <h3 className="font-[var(--font-display)] text-2xl tracking-wider">NELO CLI IS COMING</h3>
-                            <p className="text-xs text-[var(--color-mist)] max-w-2xl leading-relaxed">
-                                The command-line package isn&apos;t on PyPI, Homebrew, the AUR or winget yet, so there is nothing to install today. The simulation, kinematics and NIL agent it will expose already run inside NELO Studio.
-                            </p>
-                            <button
-                                onClick={() => setActiveSuite("studio")}
-                                className="px-6 py-3 bg-[var(--color-ember)] hover:brightness-110 text-[var(--color-void)] font-bold text-xs tracking-wider inline-flex items-center gap-2 cursor-pointer transition-all"
-                                style={{ clipPath: "polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)" }}
-                            >
-                                <Monitor className="w-4 h-4" />
-                                <span>GET NELO STUDIO INSTEAD</span>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* EMBEDDED DAEMON ARCHITECTURE BREAKDOWN                          */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            <section className="py-16 px-6 border-t border-white/5 bg-[var(--color-ash)]/40 relative z-10">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto">
-                    <div className="text-center max-w-2xl mx-auto mb-12">
-                        <span className="text-[10px] font-bold tracking-[0.25em] text-[var(--color-ember)] uppercase font-mono">
-                            ZERO SETUP ARCHITECTURE
-                        </span>
-                        <h2 className="font-[var(--font-display)] text-4xl sm:text-5xl tracking-wider mt-2">
-                            HOW THE EMBEDDED ENGINE WORKS
-                        </h2>
-                        <p className="text-xs text-[var(--color-mist)] mt-2">
-                            When you run NELO Studio or NELO-CLI, it automatically spins up isolated real-time micro-daemons in the background.
-                        </p>
-                    </div>
-
-                    <div className="grid md:grid-cols-2 gap-6">
-                        {/* 1. STACC Daemon */}
-                        <div className="bg-[var(--color-void)] border border-white/10 p-6 space-y-3"
-                            style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                        >
-                            <div className="flex items-center justify-between">
-                                <Cpu className="w-5 h-5 text-[var(--color-electric)]" />
-                                <span className="font-mono text-[10px] text-[var(--color-electric)] bg-[var(--color-electric)]/10 px-2 py-0.5 border border-[var(--color-electric)]/30">
-                                    PORT 8766
-                                </span>
-                            </div>
-                            <h3 className="font-[var(--font-display)] text-2xl tracking-wider">STACC 1000Hz RT-Kernel</h3>
-                            <p className="text-xs text-[var(--color-mist)] leading-relaxed">
-                                Manages MuJoCo 3.2.0 PGS physics steps, analytical RNEA dynamic gravity torques, and zero-copy POSIX shared memory ringbuffers.
-                            </p>
-                        </div>
-
-                        {/* 2. NIL Cognitive Daemon */}
-                        <div className="bg-[var(--color-void)] border border-white/10 p-6 space-y-3"
-                            style={{ clipPath: "polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%)" }}
-                        >
-                            <div className="flex items-center justify-between">
-                                <Zap className="w-5 h-5 text-[var(--color-plasma)]" />
-                                <span className="font-mono text-[10px] text-[var(--color-plasma)] bg-[var(--color-plasma)]/10 px-2 py-0.5 border border-[var(--color-plasma)]/30">
-                                    PORT 8765
-                                </span>
-                            </div>
-                            <h3 className="font-[var(--font-display)] text-2xl tracking-wider">NIL Causal AI Daemon</h3>
-                            <p className="text-xs text-[var(--color-mist)] leading-relaxed">
-                                Houses the 10-phase cognitive execution loop, dynamic movement primitives (DMPs), SQLite trace logs, and autonomous tool dispatchers.
-                            </p>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* CHECKSUMS & SECURITY VERIFICATION                              */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            <section className="py-10 px-6 border-t border-white/5 relative z-10">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto">
-                    <button
-                        onClick={() => setShowChecksums(!showChecksums)}
-                        className="flex items-center justify-between w-full text-left p-4 bg-[var(--color-ash)] border border-white/10 hover:border-white/20 transition-all cursor-pointer"
-                    >
-                        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-[var(--color-ivory)]">
-                            <Shield className="w-4 h-4 text-[var(--color-volt)]" />
-                            <span>SHA-256 RELEASE CHECKSUMS &amp; VERIFICATION</span>
-                        </div>
-                        <ChevronDown className={`w-4 h-4 text-[var(--color-mist)] transition-transform ${showChecksums ? "rotate-180" : ""}`} />
-                    </button>
-
-                    {showChecksums && (
-                        <div className="p-4 bg-[var(--color-void)] border-x border-b border-white/10 space-y-3 font-mono text-xs text-[var(--color-mist)] animate-fade-up">
-                            {[
-                                RELEASES.studio.linux.appimage,
-                                RELEASES.studio.linux.deb,
-                                RELEASES.studio.linux.rpm,
-                                RELEASES.studio.windows.exe,
-                                RELEASES.studio.macos.dmg,
-                                RELEASES.studio.macos.x64Dmg,
-                            ].map((file) => (
-                                <div key={file.fileName} className="space-y-1">
-                                    <div className="text-[var(--color-ivory)] font-bold">{file.fileName}:</div>
-                                    <div className="bg-white/5 p-2 rounded break-all text-[11px] text-[var(--color-volt)]">{file.sha256 || "Checksum is published with the release asset."}</div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
-                </div>
-            </section>
-
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            {/* FOOTER                                                          */}
-            {/* ═══════════════════════════════════════════════════════════════ */}
-            <footer className="border-t border-white/5 py-10 px-6 relative z-10">
-                <div className="max-w-6xl 2xl:max-w-[1600px] mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-                    <div className="flex items-center gap-3">
-                        <Image src="/logo.png" alt="Nelo" width={24} height={24} className="rounded-lg" />
-                        <span className="font-[var(--font-display)] text-sm tracking-[0.2em]">
-                            NELO ROBOTICS PVT LTD
-                        </span>
-                    </div>
-                    <div className="flex items-center gap-6 text-xs text-[var(--color-smoke)] tracking-wider">
-                        <Link href="/" className="hover:text-[var(--color-ember)] transition-colors">HOME</Link>
-                        <Link href="/products" className="hover:text-[var(--color-ember)] transition-colors">PRODUCTS</Link>
-                        <Link href="/usecases" className="hover:text-[var(--color-ember)] transition-colors">USE CASES</Link>
-                        <span>© 2026</span>
-                    </div>
-                </div>
-            </footer>
+        if (!message) return;
+        const id = setTimeout(() => setMessage(""), 3000);
+        return () => clearTimeout(id);
+    }, [message]);
+    return <>
+        <div className="command">
+            <Terminal size={17} />
+            <code>{text}</code>
+            <button type="button" aria-label="Copy command" title="Copy command" onClick={async () => {
+                try { await navigator.clipboard.writeText(text); setMessage("Copied"); }
+                catch { setMessage("Select the command to copy it manually."); }
+            }}>{message === "Copied" ? <Check size={17}/> : <Copy size={17}/>}</button>
         </div>
-    );
+        <span className={message === "Copied" ? "sr-only" : "copy-note"} role="status">{message}</span>
+    </>;
+}
+
+function InstallerRow({ item }: { item: Installer }) {
+    return <div className="installer divided">
+        <div className="market-line">
+            <div><h3>{item.title}</h3><small>{item.arch} · {item.size}</small></div>
+            <a className="pill secondary" href={item.downloadUrl} aria-label={`Download ${item.fileName}`}>Download <ArrowDownToLine /></a>
+        </div>
+        <details>
+            <summary>Install and verify <ChevronDown size={15}/></summary>
+            <p className="compact">Run in your download folder and compare the SHA-256 hash before installing.</p>
+            <Command text={`sha256sum ${item.fileName}`}/>
+            <code>{item.sha256}</code>
+            {item.installCmd && <Command text={item.installCmd}/>}
+        </details>
+    </div>;
 }
 
 export default function Downloads() {
-    return (
-        <main>
-            <Nav />
-            <Suspense
-                fallback={
-                    <div className="pt-40 text-center text-[var(--color-smoke)]">
-                        Loading packages...
+    const [platform, setPlatform] = useState<Platform>("Linux");
+    useEffect(() => {
+        const ua = navigator.userAgent;
+        const cli = new URLSearchParams(window.location.search).get("product") === "cli";
+        setPlatform(cli ? "NELO CLI" : /Windows/.test(ua) ? "Windows" : /Macintosh/.test(ua) ? "macOS" : "Linux");
+    }, []);
+    const available = packages[platform].filter(p => p.available !== false && p.downloadUrl && p.sha256);
+    return <>
+        <Nav />
+        <main className="site shell downloads">
+            <header className="intro">
+                <div className="eyebrow">Downloads · {release.version} · {release.releaseDate}</div>
+                <h1>Get NELO Studio<span>.</span></h1>
+                <p>The editor, RSS and simulation are free. Try ROS 2 and bill of materials exports for {release.pricing.studio.trialDays} days. <Link href="/pricing" className="text-link">Compare plans <ArrowUpRight /></Link></p>
+            </header>
+            <div className="switch" role="group" aria-label="Platform">
+                {platforms.map(p => <button key={p} aria-pressed={p === platform} onClick={() => setPlatform(p)}>{p}</button>)}
+            </div>
+            <section key={platform} className="delivery divided" aria-label={platform}>
+                {available.length ? <>
+                    <div>
+                        <h2>{platform}</h2>
+                        {platform === "Linux" && <>
+                            <p className="compact">Use the installer to detect your distribution, or choose a package.</p>
+                            <Command text="curl -fsSL https://nelorobotics.tech/install.sh | bash"/>
+                            <a className="text-link" href="/install.sh">Review install.sh <ArrowUpRight/></a>
+                        </>}
                     </div>
-                }
-            >
-                <DownloadContent />
-            </Suspense>
+                    <div>{available.map(item => <InstallerRow key={item.fileName} item={item}/>)}</div>
+                </> : <>
+                    <h2>{platform}</h2>
+                    <div>
+                        <h3>Awaiting release</h3>
+                        <p>{platform === "NELO CLI" ? "The standalone command-line package hasn’t been published yet." :
+                            `There’s no published ${platform} installer for this release yet.`} You can still explore the simulation results in your browser.</p>
+                        <div className="actions">
+                            <button className="pill" onClick={() => setPlatform("Linux")}>Linux packages <ArrowDownToLine/></button>
+                            <Link href="/#benchmark" className="text-link">View benchmark <ArrowUpRight/></Link>
+                        </div>
+                    </div>
+                </>}
+            </section>
         </main>
-    );
+        <Footer />
+    </>;
 }

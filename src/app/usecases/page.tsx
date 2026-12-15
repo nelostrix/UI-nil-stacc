@@ -1,6 +1,7 @@
-"use client";
-
-import React from "react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import Footer from "@/components/Footer";
+import LeadForm from "@/components/LeadForm";
+import reference from "@/data/arm-reference.json";
 import Link from "next/link";
 import Nav from "@/components/Nav";
 
@@ -168,214 +169,52 @@ function RobotIcon({ type }: { type: string }) {
     return icons[type] || null;
 }
 
+export const metadata = { title: "Use cases" };
+
+const examples = [
+    ["arm", "Manufacturing", "Compare how accurately an arm holds each position along an assembly line. Flag the stations that need a different fixture or reach."],
+    ["rover", "Mobile robots", "Change wheel spacing and sensor placement in a rover model. Compare how the design fits a tight turn."],
+    ["drone", "Aerial robotics", "Explore rotor placement and body geometry in a multirotor model before choosing a frame."],
+    ["humanoid", "Humanoid research", "Model a chain of leg joints. Check how segment length changes the foot positions a joint can reach."],
+    ["warehouse", "Warehousing", "Map shelf positions to a fixed arm’s working area. Identify bins outside its reach before laying out a cell."],
+    ["lab", "Research and education", "Give students the same model and a separate set of test positions. Compare controllers on a repeatable experiment."],
+];
+
+const modes = [{ id: "pd", label: "Standard PD" }, { id: "bias", label: "Bias-corrected PD" }] as const;
+
 export default function UseCases() {
-    const cases = [
-        {
-            icon: "arm",
-            title: "Manufacturing & Assembly",
-            subtitle: "Pick-and-place, welding, quality inspection",
-            description:
-                "Define a 6-DOF arm in stacc, simulate pick-and-place sequences in MuJoCo, train with reinforcement learning, deploy to real hardware. NIL agents learn optimal grasp strategies from 10 demonstrations instead of 10,000.",
-            metrics: [
-                "10x faster setup",
-                "90% fewer demos needed",
-                "Sub-mm precision",
-            ],
-            color: "var(--color-ocean)",
-            products: ["stacc", "nil-stacc"],
-        },
-        {
-            icon: "rover",
-            title: "Autonomous Navigation",
-            subtitle: "Warehouses, outdoor terrain, Mars",
-            description:
-                "LiDAR + SLAM + A* path planning in stacc, with NIL agents that learn optimal routes over time. Navigate warehouse floors, construction sites, or planetary surfaces. Self-improving obstacle avoidance.",
-            metrics: ["14 sensor types", "5 path planners", "Real-time SLAM"],
-            color: "var(--color-ember)",
-            products: ["stacc", "nil-stacc"],
-        },
-        {
-            icon: "drone",
-            title: "Aerial Robotics",
-            subtitle: "Inspection, mapping, delivery",
-            description:
-                "Flight controller with motor mixing for any multirotor. CPG-based gait generation. Simulate in MuJoCo before flying. HAL supports ESP32 and STM32 flight controllers out of the box.",
-            metrics: [
-                "Any multirotor config",
-                "Attitude control",
-                "8 gait patterns",
-            ],
-            color: "var(--color-volt)",
-            products: ["stacc"],
-        },
-        {
-            icon: "humanoid",
-            title: "Humanoid Research",
-            subtitle: "Walking, manipulation, human interaction",
-            description:
-                "Universal robot topology handles any kinematic tree — 2-joint arm to 50-joint humanoid. Branching structures, free-floating bases, any morphology. Gym wrapper for RL training with Stable Baselines3.",
-            metrics: ["Any topology", "Gym compatible", "Behavior trees"],
-            color: "var(--color-purple)",
-            products: ["stacc"],
-        },
-        {
-            icon: "warehouse",
-            title: "Smart Warehousing",
-            subtitle: "Fleet coordination, inventory management",
-            description:
-                "Pre-built warehouse_agent domain in nil-stacc. Multiple AGVs coordinated by NIL agents that optimize pick routes, avoid congestion, and learn from shift patterns. Integrates with existing WMS.",
-            metrics: [
-                "Fleet management",
-                "Route optimization",
-                "Self-improving",
-            ],
-            color: "var(--color-ember)",
-            products: ["nil-stacc"],
-        },
-        {
-            icon: "lab",
-            title: "Research & Education",
-            subtitle: "Universities, labs, competitions",
-            description:
-                "From first-year undergrads building line followers to PhD students running SLAM experiments. 116 tests, comprehensive docs, and the fastest path from idea to working robot.",
-            metrics: ["116 tests passing", "6 templates", "Full documentation"],
-            color: "var(--color-ocean)",
-            products: ["stacc"],
-        },
-    ];
-
-    return (
-        <main>
-            <Nav />
-
-            <section className="pt-32 pb-16 px-6">
-                <div className="max-w-5xl mx-auto">
-                    <span className="bg-[var(--color-volt)] text-[var(--color-ink)] text-[10px] font-semibold tracking-widest uppercase px-3 py-1 rounded-full">
-                        Use Cases
-                    </span>
-                    <h1 className="font-[var(--font-display)] text-6xl md:text-8xl tracking-tight mt-6">
-                        Built for
-                        <br />
-                        <span className="italic text-[var(--color-smoke)]">
-                            real robots.
-                        </span>
-                    </h1>
-                    <p className="text-[var(--color-mist)] text-xl mt-6 max-w-2xl">
-                        From warehouse AGVs to Mars rovers. From research labs
-                        to factory floors.
-                    </p>
-                </div>
-            </section>
-
-            <section className="py-16 px-6">
-                <div className="max-w-5xl mx-auto space-y-6">
-                    {cases.map((c, i) => (
-                        <div
-                            key={c.title}
-                            className="group bg-[var(--color-ash)] border border-white/5 rounded-3xl p-8 md:p-10 hover:border-white/10 transition-all duration-500 animate-fade-up relative overflow-hidden"
-                            style={{
-                                animationDelay: `${i * 0.1}s`,
-                                opacity: 0,
-                            }}
-                        >
-                            <div
-                                className="absolute -top-10 -right-10 w-40 h-40 rounded-full blur-[80px] opacity-0 group-hover:opacity-10 transition-opacity duration-700"
-                                style={{ background: c.color }}
-                            />
-
-                            <div className="grid md:grid-cols-[auto_1fr] gap-8">
-                                {/* Robot illustration */}
-                                <div
-                                    className="w-24 h-24 text-[var(--color-mist)] opacity-30 group-hover:opacity-60 transition-opacity"
-                                    style={{ color: c.color }}
-                                >
-                                    <RobotIcon type={c.icon} />
-                                </div>
-
-                                <div>
-                                    <div className="flex flex-wrap items-center gap-3 mb-3">
-                                        <h3 className="font-[var(--font-display)] text-2xl md:text-3xl">
-                                            {c.title}
-                                        </h3>
-                                        {c.products.map((p) => (
-                                            <span
-                                                key={p}
-                                                className="text-[9px] font-semibold tracking-widest uppercase px-2 py-0.5 rounded-full border border-white/10 text-[var(--color-smoke)]"
-                                            >
-                                                {p}
-                                            </span>
-                                        ))}
-                                    </div>
-                                    <p className="text-[var(--color-ember)] text-sm mb-3">
-                                        {c.subtitle}
-                                    </p>
-                                    <p className="text-[var(--color-smoke)] text-sm leading-relaxed mb-6 max-w-2xl">
-                                        {c.description}
-                                    </p>
-
-                                    <div className="flex flex-wrap gap-4">
-                                        {c.metrics.map((m) => (
-                                            <span
-                                                key={m}
-                                                className="text-xs text-[var(--color-mist)] bg-[var(--color-ink)] px-3 py-1.5 rounded-full border border-white/5"
-                                            >
-                                                {m}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            </div>
+    return <>
+        <Nav />
+        <main className="site">
+            <div className="shell">
+                <header className="intro split">
+                    <div>
+                        <div className="eyebrow">Arm simulation</div>
+                        <h1>Will it hold<br />position<span>?</span></h1>
+                        <p>One simulated arm, two controllers and 80 unseen positions. Each point had to stay within 5 mm of its target for 100 milliseconds.</p>
+                        <div className="actions">
+                            <Link href="/#benchmark" className="pill">Explore results <ArrowRight /></Link>
+                            <a href="/pilot/report.html" className="text-link">Full report <ArrowUpRight /></a>
                         </div>
-                    ))}
-                </div>
-            </section>
-
-            <section className="py-24 px-6 border-t border-white/5">
-                <div className="max-w-3xl mx-auto text-center">
-                    <h2 className="font-[var(--font-display)] text-4xl md:text-5xl tracking-tight mb-6">
-                        What will <span className="italic">you</span> build?
-                    </h2>
-                    <p className="text-[var(--color-mist)] mb-10">
-                        stacc supports any robot topology. If you can imagine
-                        it, you can simulate it.
-                    </p>
-                    <Link
-                        href="/downloads"
-                        className="bg-[var(--color-ember)] text-[var(--color-ink)] px-8 py-4 rounded-full font-semibold text-lg hover:brightness-110 hover:scale-105 transition-all inline-block"
-                    >
-                        Start Building →
-                    </Link>
-                </div>
-            </section>
-
-            <footer className="border-t border-white/5 py-16 px-6">
-                <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
-                    <span className="font-[var(--font-display)] text-lg">
-                        Nelo Robotics Pvt Ltd
-                    </span>
-                    <div className="flex items-center gap-8 text-sm text-[var(--color-smoke)]">
-                        <Link
-                            href="/"
-                            className="hover:text-[var(--color-ivory)] transition-colors"
-                        >
-                            Home
-                        </Link>
-                        <Link
-                            href="/products"
-                            className="hover:text-[var(--color-ivory)] transition-colors"
-                        >
-                            Products
-                        </Link>
-                        <Link
-                            href="/downloads"
-                            className="hover:text-[var(--color-ivory)] transition-colors"
-                        >
-                            Downloads
-                        </Link>
-                        <span>© 2026</span>
                     </div>
-                </div>
-            </footer>
+                    <figure className="scoreboard">
+                        <figcaption className="eyebrow">Targets passed · MuJoCo</figcaption>
+                        {modes.map(({id, label}) =>
+                            <div key={id}>
+                                <div className="market-line">{label}<strong>{reference.points.filter(p => p[id].pass).length} / {reference.points.length}</strong></div>
+                                <div className="matrix" aria-hidden="true">{reference.points.map((p,i) => <i key={i} data-pass={p[id].pass}/>)}</div>
+                            </div>)}
+                    </figure>
+                </header>
+                <section className="section divided">
+                    <div className="eyebrow">Use cases</div>
+                    <h2>Experiments to try.</h2>
+                    <div className="examples">{examples.map(([key, title, body]) =>
+                        <article key={key}><div aria-hidden="true"><RobotIcon type={key}/></div><h3>{title}</h3><p>{body}</p></article>)}</div>
+                </section>
+            </div>
+            <LeadForm />
         </main>
-    );
+        <Footer />
+    </>;
 }

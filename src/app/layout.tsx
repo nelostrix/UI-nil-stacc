@@ -1,33 +1,16 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "./globals.css";
+import "./site.css";
 
 export const metadata: Metadata = {
-    title: "Nelo Robotics — Build Robots That Think",
-    description:
-        "The complete robotics intelligence stack. Define, simulate, deploy, and evolve any robot.",
+    title: { default: "NELO Robotics | Robot design and simulation", template: "%s | NELO Robotics" },
+    description: "Describe a robot in RSS, simulate it with STACC and evaluate motion with NIL in NELO Studio.",
+    icons: { icon: "/logo.png" },
+    openGraph: { images: [{ url: "https://nelorobotics.tech/arm.webp", width: 1681, height: 936, alt: "Illustration of an articulated robot arm" }] },
 };
 
-export default function RootLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
-    return (
-        <html lang="en">
-            <head>
-                <link rel="preconnect" href="https://fonts.googleapis.com" />
-                <link
-                    rel="preconnect"
-                    href="https://fonts.gstatic.com"
-                    crossOrigin=""
-                />
-                <link
-                    href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Permanent+Marker&display=swap"
-                    rel="stylesheet"
-                />
-                <link rel="icon" href="/logo.png" />
-            </head>
-            <body className="grain">{children}</body>
-        </html>
-    );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+    return <html lang="en"><body>{children}</body></html>;
 }
