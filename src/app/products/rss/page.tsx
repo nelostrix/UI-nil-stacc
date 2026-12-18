@@ -8,22 +8,34 @@ import Footer from "@/components/Footer";
 import CodeWindow from "@/components/CodeWindow";
 import release from "@/data/releases.json";
 
-const WAREHOUSE_BOT = `robot warehouse_bot {
-    chassis {
-        shape: differential-drive;
+const PICKING_ARM = `robot picking_arm {
+    body {
+        shape: box;
         dimensions: [600mm, 450mm, 250mm];
+        mass: 24kg;
     }
 
-    sensors {
-        lidar front  { model: rplidar-a2; range: 12m; fov: 360deg; }
-        camera front { model: realsense-d455; }
-    }
-
-    actuators {
-        wheel left  { motor: "BLDC-01"; radius: 120mm; }
-        wheel right { motor: "BLDC-01"; radius: 120mm; }
+    arm main {
+        joints: 6;
+        axes: [z, y, y, x, y, x];
+        reach: 900mm;
+        effort: 2.5Nm;
+        speed: 300rpm;
+        limits: [-90deg, 45deg];
     }
 }`;
+
+const PICKING_STEPS = [
+    { number: "01", title: "Model the installed arm", detail: "Record the base, link dimensions, payload, gripper, joint axes and mechanical limits. Describe those values in RSS with units, then inspect the generated arm in Studio before testing motion." },
+    { number: "02", title: "Capture shelf targets", detail: "Measure the pick and place positions in the cell frame and keep them in a separate target list. Include only positions the task needs; the same list can be replayed after a model or controller change." },
+    { number: "03", title: "Compare controllers", detail: "Run each candidate against the same RSS revision and targets in STACC. Set an acceptance rule, such as staying within 5 mm for 100 ms, then compare steady error, settling time, unsolved targets and joint-limit misses." },
+    { number: "04", title: "Validate and hand off", detail: "Choose a controller on representative selection targets, then check it on held-out positions. Trace misses to model, target or controller changes, rerun after edits, and export URDF, MJCF or a ROS 2 package for downstream work." },
+];
+
+const SHELF_TARGETS = `target_id,x_mm,y_mm,z_mm
+infeed,250,0,450
+front_left,124,380,450
+far_right,-202,-147,450`;
 
 const STYLED = `robot styled_quadruped {
     body { shape: box; material: carbon_fiber; }
@@ -206,18 +218,58 @@ export default function RssPage() {
                 <div>
                     <div className="eyebrow">RSS · Language guide</div>
                     <h1>Robot Style<br/>Sheets<span>.</span></h1>
-                    <p>Define the body, limbs and sensors in a single text file. Studio turns that description into a robot you can simulate, edit and export.</p>
+                    <p>RSS (Robot Style Sheets) is NELO’s text format for robot descriptions. Define the body, limbs, joints, sensors and materials in one readable file, then simulate, edit and export that model in Studio.</p>
                     <div className="actions">
                         <Link className="pill" href="/downloads">Get Studio <ArrowDownToLine/></Link>
                         <a className="text-link" href="#outputs">See outputs <ArrowDown/></a>
                     </div>
                 </div>
-                <CodeWindow title="warehouse_bot.rss" code={WAREHOUSE_BOT}/>
+                <CodeWindow title="picking_arm.rss" code={PICKING_ARM}/>
             </header>
             <nav className="guide-index divided" aria-label="In this guide">
-                {["Outputs","Materials","Joints","Embed","Import","Control","Limits"].map(label =>
-                    <a className="text-link" key={label} href={`#${label.toLowerCase()}`}>{label}</a>)}
+                {[["Use case", "usecase"], ["Outputs", "outputs"], ["Materials", "materials"], ["Joints", "joints"], ["Embed", "embed"], ["Import", "import"], ["Control", "control"], ["Limits", "limits"]].map(([label, id]) =>
+                    <a className="text-link" key={id} href={`#${id}`}>{label}</a>)}
             </nav>
+            <section id="usecase" className="section divided">
+                <div className="split">
+                    <div>
+                        <div className="eyebrow">Use case · warehouse picking</div>
+                        <h2>Check the reach before laying out a cell.</h2>
+                        <p>A fixed pick arm has to reach every required bin from its installed base position. Model that arm once in RSS, then test measured shelf positions in simulation before committing to the cell layout.</p>
+                        <p>Keep the robot description, target list and controller as separate inputs. When a target misses, this makes it easier to trace the cause to the arm geometry, a joint limit, the target coordinates or the controller.</p>
+                        <Link className="text-link more" href="/usecases">See other use cases <ArrowUpRight /></Link>
+                    </div>
+                    <ul className="steps">{PICKING_STEPS.map(({number, title, detail}) =>
+                        <li key={title}><small>{number}</small><div><h3>{title}</h3><p>{detail}</p></div></li>)}</ul>
+                </div>
+                <div className="usecase-plan">
+                    <div>
+                        <div className="eyebrow">Example test plan</div>
+                        <h3>Make the acceptance rule explicit.</h3>
+                        <p>Use positions measured from the proposed cell layout. These sample coordinates show the input shape only; replace them with the actual bin poses and coordinate frame for the installation. This is a reach and position-control check, so review approach orientation, clearance, grasping and cycle time separately before finalizing a cell.</p>
+                    </div>
+                    <div className="split usecase-plan-grid">
+                        <div>
+                            <CodeWindow title="shelf_targets.csv" code={SHELF_TARGETS}/>
+                            <p className="compact">The target list belongs to the experiment, not the RSS robot file. Keep its revision with the run so the same positions can be replayed.</p>
+                        </div>
+                        <div className="acceptance">
+                            <div className="eyebrow">Example protocol</div>
+                            <dl>
+                                <div><dt>Pass rule</dt><dd>Tool position stays within 5 mm of target for 100 ms.</dd></div>
+                                <div><dt>Selection</dt><dd>Choose with representative positions, for example 20 bins.</dd></div>
+                                <div><dt>Validation</dt><dd>Check separately on held-out positions, for example 80 bins, after the choice is made.</dd></div>
+                                <div><dt>Review</dt><dd>Inspect each miss, settling time and joint-limit event before changing the model.</dd></div>
+                            </dl>
+                        </div>
+                    </div>
+                    <div className="diagnostics">
+                        <div><strong>No solution</strong><p>Check reach, base placement and the measured target frame.</p></div>
+                        <div><strong>Limit hit</strong><p>Check the target approach and the RSS joint axes or limits.</p></div>
+                        <div><strong>Position error</strong><p>Compare the controller response with motor and payload assumptions.</p></div>
+                    </div>
+                </div>
+            </section>
             <section id="outputs" className="section split divided">
                 <div>
                     <div className="eyebrow">Outputs</div>

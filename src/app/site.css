@@ -284,10 +284,25 @@ a.eyebrow { width:fit-content }
 .guide table {font-size:14px;text-align:left;font-variant-numeric:tabular-nums}
 .guide th,.guide td {padding:16px 10px;border-bottom:var(--rule);font-weight:400}
 .guide th {color:#aaa}
+.guide .usecase-plan {margin-top:58px;padding-top:34px;border-top:var(--rule)}
+.guide .usecase-plan>div:first-child {margin-bottom:30px}
+.guide .usecase-plan h3 {font-size:clamp(25px,2.5vw,38px);margin:16px 0}
+.guide .usecase-plan-grid {align-items:start}
+.guide .acceptance {padding:24px;border:var(--rule);border-radius:18px;background:#0e0e0e}
+.guide .acceptance dl {margin-top:14px}
+.guide .acceptance dl div {gap:12px}
+.guide .acceptance dt {min-width:100px}
+.guide .acceptance dd {font-size:14px}
+.guide .diagnostics {display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:30px;padding-top:22px;border-top:var(--rule)}
+.guide .diagnostics strong {font:12px/1.5 var(--font-mono);letter-spacing:.04em;color:#eee}
+.guide .diagnostics p {font-size:14px;margin-top:8px}
 @media(max-width:520px) {
     .guide th,.guide td {padding:12px 5px;font-size:12px}
     .guide dl div {display:grid;gap:5px}
     .guide-index {gap:14px 23px}
+    .guide .usecase-plan {margin-top:42px;padding-top:26px}
+    .guide .acceptance {padding:18px}
+    .guide .diagnostics {grid-template-columns:1fr;gap:14px}
 }
 
 
