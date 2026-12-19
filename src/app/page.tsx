@@ -5,7 +5,9 @@ import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import LeadForm from "@/components/LeadForm";
 import Benchmark from "@/components/Benchmark";
-import release from "@/data/releases.json";
+import preview from "@/data/preview.json";
+import ArmLab from "@/components/ArmLab";
+import { StudioGuide, FieldGuide } from "@/components/StudioGuide";
 
 const tools = [
     { name: "NELO Studio", subtitle: "Engineering workspace", icon: Box, href: "/products#nelo-studio" },
@@ -22,12 +24,12 @@ export default function Home() {
                 <Image src="/arm.webp" alt="" width="1681" height="936" priority className="hero-image" />
                 <div className="shell">
                     <div className="hero-copy">
-                        <Link className="eyebrow" href="/downloads">NELO Studio {release.version} <ArrowUpRight size={14} /></Link>
+                        <Link className="eyebrow" href="/updates">Studio {preview.version} · What’s new <ArrowUpRight size={14} /></Link>
                         <h1>Build robots<br />that think<span>.</span></h1>
                         <p>Design your robot, simulate its motion and compare controllers in one engineering workspace.</p>
                         <div className="actions">
                             <Link className="pill" href="/downloads">Download Studio <ArrowDownToLine /></Link>
-                            <Link href="#benchmark" className="pill secondary">View benchmark <ArrowRight /></Link>
+                            <Link href="#lab" className="pill secondary">Try the arm <ArrowRight /></Link>
                         </div>
                     </div>
                 </div>
@@ -41,7 +43,9 @@ export default function Home() {
                     </Link>)}
                 </div>
             </section>
-            <section className="shell section split" id="benchmark">
+            <StudioGuide />
+            <ArmLab />
+            <section className="shell section split divided" id="benchmark">
                 <div>
                     <div className="eyebrow">Reference experiment</div>
                     <h2>Same arm.<br />Two controllers.</h2>
@@ -49,11 +53,12 @@ export default function Home() {
                     <p>Select a target to compare position error and settling time.</p>
                     <div className="actions">
                         <a className="text-link" href="/pilot/report.html" target="_blank" rel="noopener">Read the report <ArrowUpRight /></a>
-                        <Link className="text-link" href="/products/rss">Explore RSS <ArrowRight /></Link>
+                        <Link className="text-link" href="/guides">Get the data <ArrowRight /></Link>
                     </div>
                 </div>
                 <Benchmark />
             </section>
+            <FieldGuide />
             <LeadForm />
         </main>
         <Footer />

@@ -1,0 +1,29 @@
+{
+  "version": "v1.1.2-preview.1",
+  "assets": [
+    {
+      "fileName": "nelo-studio-1.1.2-amd64.deb",
+      "size": "289 MiB",
+      "sha256": "9c4f4947c5af41b18a31c1bcf2a52371e8999d7d5b2a557f7e904abfc144bcfc",
+      "downloadUrl": "https://github.com/nelostrix/NELO-Releases/releases/download/v1.1.2-preview.1/nelo-studio-1.1.2-amd64.deb"
+    },
+    {
+      "fileName": "nelo-studio-1.1.2-x64.exe",
+      "size": "410 MiB",
+      "sha256": "882757120c99816dc164db6c0a72a7f9bfa24223a3009a1d2b540739952116d0",
+      "downloadUrl": "https://github.com/nelostrix/NELO-Releases/releases/download/v1.1.2-preview.1/nelo-studio-1.1.2-x64.exe"
+    },
+    {
+      "fileName": "nelo-studio-1.1.2-x86_64.AppImage",
+      "size": "377 MiB",
+      "sha256": "257eb386fdc3b090832abc61f6c2b347cc46756a5f8110475f282d1b84c3542f",
+      "downloadUrl": "https://github.com/nelostrix/NELO-Releases/releases/download/v1.1.2-preview.1/nelo-studio-1.1.2-x86_64.AppImage"
+    },
+    {
+      "fileName": "nelo-studio-1.1.2-x86_64.rpm",
+      "size": "234 MiB",
+      "sha256": "dbaab4ee2e09557e98bcd7a6fb83fbb6725d05d8e239b6f7c6e387f42e6627e9",
+      "downloadUrl": "https://github.com/nelostrix/NELO-Releases/releases/download/v1.1.2-preview.1/nelo-studio-1.1.2-x86_64.rpm"
+    }
+  ]
+}

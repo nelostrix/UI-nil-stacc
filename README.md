@@ -40,3 +40,9 @@ The public preview has a [pricing page](src/app/pricing/PilotOffer.tsx), a [refe
 ### Refresh the reference
 
 Follow the Studio arm pilot setup with the sibling NELO-Studio, NIL and stacc checkouts. Run `npm run pilot:arm -- --pack .nelo/pilots/reference` from Studio in a fresh directory. Run `node scripts/sync-reference.mjs ../NELO-Studio` here. It validates the SDK model, targets and trial hashes before updating the public plot. Review the reference HTML and the two proposal PDFs before replacing the files in `public/pilot/`. Never publish a customer's run, target list or receipt data.
+
+## Desktop preview downloads
+
+Keep the stable Linux metadata in `src/data/releases.json`. After publishing a GitHub prerelease in NELO-Releases, run `node scripts/sync-preview.mjs v1.1.2-preview.1` with the new tag. The script generates `src/data/preview.json` from public assets with a known installer filename, size and SHA-256 digest. Review the platform notes on `/updates` and `/downloads` before deployment. The Linux shell installer continues to select the latest stable release.
+
+The first-project guide builds its CSV and interactive chart from the same simulation data as the homepage benchmark. After refreshing the reference data, check that the CSV has two rows per target and that the chart scale still covers the full error range.

@@ -13,7 +13,8 @@ export default function Footer() {
                 <Link href="/pricing">Pricing</Link>
                 <Link href="/downloads">Downloads</Link>
                 <a href={`mailto:${pilotInbox}`}>Contact</a>
-                <Link href="/admin">Admin</Link>
+                <Link href="/updates">Release notes</Link>
+                <Link href="/#faq">FAQ</Link>
             </div>
             <small>© {new Date().getFullYear()} NELO Robotics Pvt Ltd · Lucknow, India</small>
         </div>

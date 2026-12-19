@@ -7,7 +7,7 @@ import Link from "next/link";
 import Brand from "./Brand";
 
 const pages = [
-    ["/products", "Products"], ["/usecases", "Use cases"], ["/pricing", "Pricing"], ["/downloads", "Downloads"],
+    ["/products", "Products"], ["/usecases", "Use cases"], ["/guides", "Guides"], ["/pricing", "Pricing"], ["/updates", "Updates"], ["/downloads", "Downloads"],
 ];
 
 export default function Nav() {
